@@ -1,0 +1,123 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: syoNai-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: dev
+        group: DEFAULT_GROUP
+      config:
+        server-addr: localhost:8848
+        namespace: dev
+        group: DEFAULT_GROUP
+        file-extension: yml
+        shared-configs:
+          - data-id: common-gateway.yml
+            group: DEFAULT_GROUP
+            refresh: true
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # 系统管理模块
+        - id: syoNai-system
+          uri: lb://syoNai-system
+          predicates:
+            - Path=/system/**
+          filters:
+            - StripPrefix=1
+        # 认证授权模块
+        - id: syoNai-auth
+          uri: lb://syoNai-auth
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
+        # MES模块
+        - id: syoNai-mes
+          uri: lb://syoNai-mes
+          predicates:
+            - Path=/mes/**
+          filters:
+            - StripPrefix=1
+        # 工作流模块
+        - id: syoNai-workflow
+          uri: lb://syoNai-workflow
+          predicates:
+            - Path=/workflow/**
+          filters:
+            - StripPrefix=1
+        # 分布式任务模块
+        - id: syoNai-job
+          uri: lb://syoNai-job
+          predicates:
+            - Path=/job/**
+          filters:
+            - StripPrefix=1
+        # 监控模块
+        - id: syoNai-monitor
+          uri: lb://syoNai-monitor
+          predicates:
+            - Path=/monitor/**
+          filters:
+            - StripPrefix=1
+  # Redis配置
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    password:
+    timeout: 10s
+    lettuce:
+      pool:
+        max-active: 8
+        max-wait: -1ms
+        max-idle: 8
+        min-idle: 0
+
+# Sa-Token配置
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  activity-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: false
+  is-print: false
+  jwt-secret-key: abcdefghijklmnopqrstuvwxyz
+
+# Sentinel配置
+spring.cloud.sentinel:
+  transport:
+    dashboard: localhost:8858
+    port: 8719
+  scg:
+    fallback:
+      mode: response
+      response-status: 429
+      response-body: '{"code": 429, "msg": "请求过于频繁，请稍后再试"}'
+
+# 日志配置
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n'
+
+# 管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
